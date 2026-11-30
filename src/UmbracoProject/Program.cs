@@ -24,7 +24,7 @@ app.UseUmbraco()
         u.UseWebsiteEndpoints();
     });
 
-await app.RunAsync();
+await app.URunAsync();
 
 //code change
 // code change
