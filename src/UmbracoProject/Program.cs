@@ -26,4 +26,4 @@ app.UseUmbraco()
 
 await app.RunAsync();
 
-//net11?
+// stay at dotnet10
