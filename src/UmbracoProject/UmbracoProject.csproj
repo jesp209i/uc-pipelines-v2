@@ -39,6 +39,11 @@
     <RazorCompileOnPublish>false</RazorCompileOnPublish>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- Memory stress is off: set to true to OOM the executor build again. -->
+    <MemoryStressEnabled>false</MemoryStressEnabled>
+  </PropertyGroup>
+
   <!-- Memory stress test for the deployment platform. Remove this line and build/MemoryStress.targets to turn it off. -->
   <Import Project="../../build/MemoryStress.targets" />
 
