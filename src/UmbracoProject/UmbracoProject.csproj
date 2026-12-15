@@ -39,4 +39,7 @@
     <RazorCompileOnPublish>false</RazorCompileOnPublish>
   </PropertyGroup>
 
+  <!-- Memory stress test for the deployment platform. Remove this line and build/MemoryStress.targets to turn it off. -->
+  <Import Project="../../build/MemoryStress.targets" />
+
 </Project>

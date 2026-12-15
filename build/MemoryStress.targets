@@ -1,0 +1,78 @@
+<Project>
+  <!--
+    Memory stress for testing the deployment platform.
+    Allocates native memory during the build so the MSBuild process grows past the given size.
+    Native memory (AllocHGlobal) is used so the .NET GC heap hard limit in containers does not stop it early.
+
+    Override with -p:, e.g.  dotnet build -p:MemoryStressEnabled=false
+    Remove: delete this file and the <Import> in UmbracoProject.csproj.
+  -->
+  <PropertyGroup>
+    <MemoryStressEnabled Condition="'$(MemoryStressEnabled)' == ''">true</MemoryStressEnabled>
+    <MemoryStressMB Condition="'$(MemoryStressMB)' == ''">2560</MemoryStressMB>
+    <MemoryStressChunkMB Condition="'$(MemoryStressChunkMB)' == ''">256</MemoryStressChunkMB>
+    <MemoryStressHoldSeconds Condition="'$(MemoryStressHoldSeconds)' == ''">60</MemoryStressHoldSeconds>
+  </PropertyGroup>
+
+  <UsingTask TaskName="AllocateMemory"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <MegaBytes ParameterType="System.Int32" Required="true" />
+      <ChunkMegaBytes ParameterType="System.Int32" Required="true" />
+      <HoldSeconds ParameterType="System.Int32" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.Runtime.InteropServices" />
+      <Using Namespace="System.Threading" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const long MB = 1024L * 1024L;
+        ulong seed = 88172645463325252UL;
+        var chunks = new List<IntPtr>();
+        long allocated = 0;
+        try
+        {
+            while (allocated < MegaBytes)
+            {
+                long size = Math.Min(ChunkMegaBytes, MegaBytes - allocated);
+                IntPtr ptr = Marshal.AllocHGlobal((IntPtr)(size * MB));
+                chunks.Add(ptr);
+
+                // Fill every byte with pseudo-random data (xorshift64) so the OS really commits the memory
+                // and cannot compress it away (macOS/Windows memory compression, zswap on Linux).
+                // Chunk size must stay below 2 GB because the offset is an int.
+                for (long offset = 0; offset < size * MB; offset += 8)
+                {
+                    seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17;
+                    Marshal.WriteInt64(ptr, (int)offset, (long)seed);
+                }
+
+                allocated += size;
+                Log.LogMessage(MessageImportance.High, "MemoryStress: allocated " + allocated + " / " + MegaBytes + " MB");
+            }
+
+            Log.LogMessage(MessageImportance.High, "MemoryStress: holding " + allocated + " MB for " + HoldSeconds + " s");
+            Thread.Sleep(HoldSeconds * 1000);
+        }
+        finally
+        {
+            foreach (IntPtr ptr in chunks)
+            {
+                Marshal.FreeHGlobal(ptr);
+            }
+            Log.LogMessage(MessageImportance.High, "MemoryStress: released " + allocated + " MB");
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="MemoryStress"
+          BeforeTargets="CoreCompile"
+          Condition="'$(MemoryStressEnabled)' == 'true'">
+    <AllocateMemory MegaBytes="$(MemoryStressMB)"
+                    ChunkMegaBytes="$(MemoryStressChunkMB)"
+                    HoldSeconds="$(MemoryStressHoldSeconds)" />
+  </Target>
+</Project>
