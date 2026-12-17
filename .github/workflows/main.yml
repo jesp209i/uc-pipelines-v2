@@ -69,8 +69,8 @@ jobs:
     with:
       artifactId: ${{ needs.cloud-artifact.outputs.artifactId }}
       #targetEnvironmentAlias: ${{ needs.set-env.outputs.targetEnvironmentAlias }}
-      targetEnvironmentAlias: "dev"
-      noBuildAndRestore: "false"
+      targetEnvironmentAlias: "live"
+      noBuildAndRestore: "true"
       skipVersionCheck: "true"
       skipPreserveUmbracoCloudJson: "false"
       runSchemaExtraction: "true"
