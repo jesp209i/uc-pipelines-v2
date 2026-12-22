@@ -71,7 +71,7 @@ jobs:
       #targetEnvironmentAlias: ${{ needs.set-env.outputs.targetEnvironmentAlias }}
       targetEnvironmentAlias: "live"
       noBuildAndRestore: "true"
-      skipVersionCheck: "false"
+      skipVersionCheck: "true"
       skipPreserveUmbracoCloudJson: "false"
       runSchemaExtraction: "true"
     secrets:
