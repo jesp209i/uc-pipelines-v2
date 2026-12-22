@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- Versions are set through properties on purpose, to test the CI/CD version check (AB#74528). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled> <!-- JamUmbPac uses 1.* -->
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <UmbracoMajorVersion>17</UmbracoMajorVersion>
+    <UmbracoCmsPackageVersion>$(UmbracoMajorVersion).9.0</UmbracoCmsPackageVersion>
+    <UmbracoCloudCmsPackageVersion>17.2.6</UmbracoCloudCmsPackageVersion>
+    <UmbracoDeployPackageVersion>17.5.0</UmbracoDeployPackageVersion>
+    <UmbracoFormsPackageVersion>17.7.2</UmbracoFormsPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Umbraco.Cloud.Cms" Version="$(UmbracoCloudCmsPackageVersion)" />
+    <PackageVersion Include="Umbraco.Cloud.StorageProviders.AzureBlob" Version="$(UmbracoMajorVersion).2.0" />
+    <PackageVersion Include="Umbraco.Cms" Version="$(UmbracoCmsPackageVersion)" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="$(UmbracoCmsPackageVersion)" />
+    <PackageVersion Include="Umbraco.Deploy.Cloud" Version="$(UmbracoDeployPackageVersion)" />
+    <PackageVersion Include="Umbraco.Forms" Version="$(UmbracoFormsPackageVersion)" />
+    <PackageVersion Include="Umbraco.Forms.Deploy" Version="17.0.1" />
+    <PackageVersion Include="JamUmbPac" Version="1.*" />
+    <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
+  </ItemGroup>
+</Project>
