@@ -1,0 +1,7 @@
+<Project>
+  <!-- Imported by Directory.Packages.props, to test how the CI/CD version check handles imports (AB#74528).
+       Same version as in Directory.Packages.props, so the position of the import never changes what is deployed. -->
+  <PropertyGroup>
+    <UmbracoCmsPackageVersion>17.9.0</UmbracoCmsPackageVersion>
+  </PropertyGroup>
+</Project>

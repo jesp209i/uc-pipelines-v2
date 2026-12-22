@@ -6,12 +6,15 @@
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled> <!-- JamUmbPac uses 1.* -->
   </PropertyGroup>
 
+  <!-- Before the version properties: the version check passes. Moved below them: it must fail. -->
+  <Import Project="build/CmsVersion.props" />
+
   <PropertyGroup>
     <UmbracoMajorVersion>17</UmbracoMajorVersion>
-    <UmbracoCmsPackageVersion>$(UmbracoMajorVersion).8.2</UmbracoCmsPackageVersion>
-    <UmbracoCloudCmsPackageVersion>17.2.5</UmbracoCloudCmsPackageVersion>
-    <UmbracoDeployPackageVersion>17.4.0</UmbracoDeployPackageVersion>
-    <UmbracoFormsPackageVersion>17.6.0</UmbracoFormsPackageVersion>
+    <UmbracoCmsPackageVersion>$(UmbracoMajorVersion).9.0</UmbracoCmsPackageVersion>
+    <UmbracoCloudCmsPackageVersion>17.2.6</UmbracoCloudCmsPackageVersion>
+    <UmbracoDeployPackageVersion>17.5.0</UmbracoDeployPackageVersion>
+    <UmbracoFormsPackageVersion>17.7.2</UmbracoFormsPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>
