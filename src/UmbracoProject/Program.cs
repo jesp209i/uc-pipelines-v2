@@ -45,5 +45,3 @@ app.UseUmbraco()
     });
 
 await app.RunAsync();
-
-// stay at dotnet10
