@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - flexible
+      - umbraco-cli
   workflow_dispatch: # Allow manual triggering of the workflow
 
 jobs:
@@ -39,7 +40,7 @@ jobs:
 #    name: "Umbraco Cloud Sync"
 #    uses: ./.github/workflows/cloud-sync.yml
 #    secrets:
-#      projectId: ${{ secrets.PROJECT_ID }}
+#      projectId: ${{ secrets.UMBRACO_CLOUD_PROJECT_ID }}
 #      umbracoCloudApiKey: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
 #    with:
 #     #targetEnvironmentAlias: ${{ needs.set-env.outputs.targetEnvironmentAlias }}
@@ -53,8 +54,9 @@ jobs:
     with:
       newSha: ${{ needs.cloud-sync.outputs.newSha }}
     secrets:
-      projectId: ${{ secrets.PROJECT_ID }}
-      umbracoCloudApiKey: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
+      UMBRACO_CLOUD_PROJECT_ID: ${{ secrets.UMBRACO_CLOUD_PROJECT_ID }}
+      UMBRACO_CLOUD_API_KEY: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
+      UMBRACO_CLOUD_API_URL: ${{ secrets.UMBRACO_CLOUD_API_URL }}
 
   # Deploy to Umbraco Cloud
   # ####
@@ -75,5 +77,6 @@ jobs:
       skipPreserveUmbracoCloudJson: "false"
       runSchemaExtraction: "true"
     secrets:
-      projectId: ${{ secrets.PROJECT_ID }}
-      umbracoCloudApiKey: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
+      UMBRACO_CLOUD_PROJECT_ID: ${{ secrets.UMBRACO_CLOUD_PROJECT_ID }}
+      UMBRACO_CLOUD_API_KEY: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
+      UMBRACO_CLOUD_API_URL: ${{ secrets.UMBRACO_CLOUD_API_URL }}

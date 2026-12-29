@@ -7,14 +7,23 @@ on:
         required: false
         type: string
     secrets:
-      projectId:
+      UMBRACO_CLOUD_PROJECT_ID:
         required: true
-      umbracoCloudApiKey:
+      UMBRACO_CLOUD_API_KEY:
+        required: true
+      UMBRACO_CLOUD_API_URL:
         required: true
     outputs:
       artifactId:
         description: 'The Id of the uploaded artifact'
         value: ${{ jobs.prepareDeployment.outputs.artifactId }}
+
+permissions:
+  contents: read
+
+env:
+  # Keep in sync with cloud-deployment.yml
+  UMBRACO_CLI_VERSION: "0.2.1"
 
 jobs:
   prepareDeployment:
@@ -27,33 +36,49 @@ jobs:
         with:
           ref: ${{ inputs.newSha }}
 
-      # switch the gitignore files so cloud does not ignore the build frontend assets
-      # zip everything, except what is defined in the 'cloud.zipignore'
-      - name: Prepare Cloud Git Ignore and Zip Source Code
-        run: |
-          echo "switching .gitignore with cloud.gitignore"
-          cp cloud.gitignore .gitignore
-          echo "Packing artifact for upload"
-          zip -r sources.zip . -x@cloud.zipignore
-        shell: bash
-
-      # store artifact for easy debug if needed
-      - name: Store artifact in pipeline
-        uses: actions/upload-artifact@v7
+      - uses: actions/setup-dotnet@v5
         with:
-          name: source-artifact
-          path: ${{GITHUB.WORKSPACE}}/sources.zip
-          retention-days: 1
+          dotnet-version: 10.0.x
 
-      # Upload your zipped artifact
-      - name: Post Zipped Artifact
+      # Runs outside the repository, so its NuGet.config isn't used for the install
+      - name: Install the Umbraco CLI
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: dotnet tool install --global Umbraco.Cli --version "$UMBRACO_CLI_VERSION"
+
+      # The CLI zips the files git would commit, so:
+      # - switch the gitignore files so cloud does not ignore the build frontend assets
+      # - remove the pipeline files, they are not needed in cloud (the CLI does not read 'cloud.zipignore')
+      - name: Prepare files for Cloud
+        shell: bash
+        run: |
+          cp cloud.gitignore .gitignore
+          rm -rf .github cloud.zipignore
+
+      # Zip and upload the source code. The CLI reads the UMBRACO_CLOUD_* variables from the environment
+      - name: Upload Artifact
         id: upload-artifact
         shell: bash
-        run: >
-          bash ${{ GITHUB.WORKSPACE }}/.github/scripts/upload_artifact.sh 
-          ${{ secrets.projectId }} 
-          ${{ secrets.umbracoCloudApiKey }} 
-          "${{ GITHUB.WORKSPACE }}/sources.zip" 
-          "Artifact for ${{ github.run_number }}" 
-          "${{ github.run_number }}" 
-          GITHUB
+        env:
+          UMBRACO_CLOUD_PROJECT_ID: ${{ secrets.UMBRACO_CLOUD_PROJECT_ID }}
+          UMBRACO_CLOUD_API_KEY: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
+          UMBRACO_CLOUD_API_URL: ${{ secrets.UMBRACO_CLOUD_API_URL }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          # Without a URL the CLI uses the production API
+          : "${UMBRACO_CLOUD_API_URL:?The secret UMBRACO_CLOUD_API_URL is empty}"
+
+          umbraco cloud artifacts create \
+            --path . \
+            --type git \
+            --description "Artifact for $RUN_NUMBER" \
+            --version "$RUN_NUMBER" \
+            --output json \
+            --no-progress | tee "$RUNNER_TEMP/artifact.json"
+
+          artifactId=$(jq -r '.artifactId // empty' "$RUNNER_TEMP/artifact.json")
+          if [[ -z "$artifactId" ]]; then
+            echo "::error::The Umbraco CLI did not return an artifactId"
+            exit 1
+          fi
+          echo "artifactId=$artifactId" >> "$GITHUB_OUTPUT"

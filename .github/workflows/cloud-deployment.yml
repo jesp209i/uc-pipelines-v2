@@ -42,53 +42,64 @@ on:
         default: "true"
 
     secrets:
-      projectId:
+      UMBRACO_CLOUD_PROJECT_ID:
         required: true
-      umbracoCloudApiKey:
+      UMBRACO_CLOUD_API_KEY:
         required: true
+      UMBRACO_CLOUD_API_URL:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # Keep in sync with cloud-artifact.yml
+  UMBRACO_CLI_VERSION: "0.2.1"
 
 jobs:
-  startDeployment:
-    name: Start Deployment
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
-    outputs:
-      runningDeploymentId: ${{ steps.requestStartDeployment.outputs.deploymentId }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
 
-      # Request to prepare a deployment
-      # - sets the commit message to be used in cloud 
-      # - supplies you with a deploymentId to be used in the rest of the process
-      - name: Request Start Deployment
-        id: requestStartDeployment
+      - name: Install the Umbraco CLI
         shell: bash
-        run: >
-          bash ${{ GITHUB.WORKSPACE }}/.github/scripts/start_deployment.sh
-          ${{ secrets.projectId }}
-          ${{ secrets.umbracoCloudApiKey }}
-          ${{ inputs.artifactId }}
-          ${{ inputs.targetEnvironmentAlias }}
-          "Run for ${{ github.run_number }}"
-          ${{ inputs.skipPreserveUmbracoCloudJson }}
-          ${{ inputs.noBuildAndRestore }}
-          ${{ inputs.skipVersionCheck }}
-          ${{ inputs.runSchemaExtraction }}
-          GITHUB
+        run: dotnet tool install --global Umbraco.Cli --version "$UMBRACO_CLI_VERSION"
 
-  awaitDeploymentFinished:
-    name: Await deployment to finish
-    runs-on: ubuntu-latest
-    needs: startDeployment
-    steps:
-      - uses: actions/checkout@v6
-
-      # Poll until deployment finishes 
-      - name: Wait for deployment completed
+      # Starts the deployment and waits for it to finish. The step fails if the deployment fails or times out
+      # The CLI reads the UMBRACO_CLOUD_* variables from the environment
+      - name: Deploy and wait for completion
         shell: bash
-        env: 
-          runningDeploymentId: ${{ needs.startDeployment.outputs.runningDeploymentId }}
-        run: >
-          bash ${{ GITHUB.WORKSPACE }}/.github/scripts/get_deployment_status.sh 
-          ${{ secrets.projectId }} 
-          ${{ secrets.umbracoCloudApiKey }} 
-          ${{ env.runningDeploymentId }} 
+        env:
+          UMBRACO_CLOUD_PROJECT_ID: ${{ secrets.UMBRACO_CLOUD_PROJECT_ID }}
+          UMBRACO_CLOUD_API_KEY: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
+          UMBRACO_CLOUD_API_URL: ${{ secrets.UMBRACO_CLOUD_API_URL }}
+          # Can only be set as a variable, the CLI has no option for it
+          UMBRACO_CLOUD_DOCKER_IMAGE_TAG: latest-beta
+          ARTIFACT_ID: ${{ inputs.artifactId }}
+          TARGET_ENVIRONMENT_ALIAS: ${{ inputs.targetEnvironmentAlias }}
+          NO_BUILD_AND_RESTORE: ${{ inputs.noBuildAndRestore }}
+          SKIP_VERSION_CHECK: ${{ inputs.skipVersionCheck }}
+          SKIP_PRESERVE_UMBRACO_CLOUD_JSON: ${{ inputs.skipPreserveUmbracoCloudJson }}
+          RUN_SCHEMA_EXTRACTION: ${{ inputs.runSchemaExtraction }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          # Without a URL the CLI uses the production API
+          : "${UMBRACO_CLOUD_API_URL:?The secret UMBRACO_CLOUD_API_URL is empty}"
+
+          args=(
+            --artifact-id "$ARTIFACT_ID"
+            --environment "$TARGET_ENVIRONMENT_ALIAS"
+            --message "Run for $RUN_NUMBER"
+            --timeout 20m
+            --no-progress
+          )
+          if [[ "$NO_BUILD_AND_RESTORE" == "true" ]]; then args+=(--no-build-and-restore); fi
+          if [[ "$SKIP_VERSION_CHECK" == "true" ]]; then args+=(--skip-version-check); fi
+          if [[ "$SKIP_PRESERVE_UMBRACO_CLOUD_JSON" == "true" ]]; then args+=(--skip-preserve-umbraco-cloud-json); fi
+          if [[ "$RUN_SCHEMA_EXTRACTION" == "false" ]]; then args+=(--no-schema-extraction); fi
+
+          umbraco cloud deployments create "${args[@]}"
